@@ -105,7 +105,7 @@ def read_beads(text):
     if bad:
         raise ValueError(f"序列中出现非法字符：{''.join(sorted(bad))}")
 
-    return len(s), s
+    return len(s), s.upper().translate(str.maketrans("01", "BW"))
 
 
 def main():
