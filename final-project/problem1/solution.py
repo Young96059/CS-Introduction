@@ -10,7 +10,7 @@
 答案：
     dp[0][0]
 路径还原：
-    choice[i][j] 记录从 (i, j) 出发时选择左下(0)还是右下(1)；
+    从塔顶逐层比较两个子节点的 dp 值，沿较大者还原路径；
     左右子节点最优值相同时固定选左，保证输出确定。
 
 复杂度：时间 O(n^2)，空间 O(n^2)。
@@ -32,25 +32,18 @@ def max_path_sum(tower):
 
     # dp 直接拷贝数塔，计算完成后 dp[i][j] 即从 (i, j) 出发到底层的最大和
     dp = [row[:] for row in tower]
-    choice = [[0] * len(row) for row in tower]
 
     # 自底向上：最后一层是边界，从倒数第二层开始递推
     for i in range(n - 2, -1, -1):
         for j in range(i + 1):
-            if dp[i + 1][j] >= dp[i + 1][j + 1]:
-                dp[i][j] += dp[i + 1][j]
-                choice[i][j] = 0  # 左下
-            else:
-                dp[i][j] += dp[i + 1][j + 1]
-                choice[i][j] = 1  # 右下
+            dp[i][j] += max(dp[i + 1][j], dp[i + 1][j + 1])
 
-    # 从顶部按记录的方向还原一条最优路径
     path = []
     j = 0
     for i in range(n):
         path.append(tower[i][j])
-        if i < n - 1:
-            j += choice[i][j]
+        if i < n - 1 and dp[i + 1][j + 1] > dp[i + 1][j]:
+            j += 1
 
     return dp[0][0], path
 

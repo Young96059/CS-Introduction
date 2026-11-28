@@ -71,17 +71,19 @@ def solve(strings):
     return [game.insert(s) for s in strings]
 
 
-def merge_ranges(winners):
+def iter_ranges(winners):
     """把胜负数组合并为 (胜者名, start, end) 区间，下标从 1 开始且连续。"""
-    ranges = []
     n = len(winners)
     start = 0
     for i in range(1, n + 1):
         if i == n or winners[i] != winners[start]:
             name = "Adam" if winners[start] else "Eve"
-            ranges.append((name, start + 1, i))
+            yield name, start + 1, i
             start = i
-    return ranges
+
+
+def merge_ranges(winners):
+    return list(iter_ranges(winners))
 
 
 def main():
@@ -92,7 +94,9 @@ def main():
 
     try:
         n = int(tokens[0])
-        strings = tokens[1:1 + n]
+        if n <= 0:
+            raise ValueError("串数必须为正整数")
+        strings = tokens[1:]
         if len(strings) != n:
             raise ValueError(f"期望 {n} 个 01 串，实际读到 {len(strings)} 个")
         winners = solve(strings)
@@ -100,10 +104,8 @@ def main():
         print(f"输入错误：{e}", file=sys.stderr)
         sys.exit(1)
 
-    out = []
-    for name, start, end in merge_ranges(winners):
-        out.append(f"{name} {start} {end}")
-    print("\n".join(out))
+    for name, start, end in iter_ranges(winners):
+        print(name, start, end)
 
 
 if __name__ == "__main__":

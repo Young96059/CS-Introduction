@@ -1,0 +1,199 @@
+% !TeX program = xelatex
+% 在仓库根目录编译:xelatex -output-directory=/tmp experiment-report.tex
+% 文档类与中文字体
+% 完整 TeX Live 使用 ctexart;精简 Linux 环境使用已安装的中文字体.
+\IfFileExists{ctexart.cls}{
+  \documentclass[UTF8, 11pt, a4paper]{ctexart}
+}{
+  \documentclass[11pt, a4paper]{article}
+  \usepackage{fontspec}
+  \setmainfont[AutoFakeBold=2]{AR PL SungtiL GB}
+  \XeTeXlinebreaklocale "zh"
+  \XeTeXlinebreakskip=0pt plus 1pt
+}
+
+% 页面与数学排版
+\usepackage[margin=24mm]{geometry}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\setlength{\parskip}{4pt}
+
+% 截图存在时插图,否则在原位置显示文件名.参数依次为图片路径和图注.
+\newcommand{\shot}[2]{%
+  \par
+  \begin{center}
+    \IfFileExists{#1}{%
+      \includegraphics[
+        width=.88\linewidth,
+        height=43mm,
+        keepaspectratio
+      ]{#1}%
+    }{%
+      \fbox{%
+        \parbox[c][28mm][c]{.85\linewidth}{%
+          \centering
+          截图占位\\[3pt]
+          \texttt{\detokenize{#1}}%
+        }%
+      }%
+    }%
+    \\[4pt]
+    #2
+  \end{center}%
+}
+
+\begin{document}
+
+\begin{center}
+  {\LARGE\bfseries 计算机导论期末实验报告}\\[5pt]
+  {\large 数塔、环形项链与二进制串博弈}\\[9pt]
+  姓名:\underline{\hspace{24mm}}\quad
+  学号:\underline{\hspace{28mm}}\quad
+  班级:\underline{\hspace{22mm}}
+\end{center}
+
+\section*{一、数塔最大路径和}
+\textbf{实验目的}\quad
+从塔顶出发,每层走向左下或右下节点,输出最大路径和及一条达到该和的路径.
+
+\textbf{思路}\quad
+当前节点的两个子节点都可能通向最优解.
+直接挑数值较大的子节点会漏解,例如样例第二层的 3 小于 8,但走向 3 可以取得最大和 30.
+令 $D_{i,j}$ 为从第 $i$ 层第 $j$ 列走到底层的最大和,下标从 0 开始.
+塔底只有一种选择,其余位置满足
+\[
+ D_{i,j}=a_{i,j}+\max(D_{i+1,j},D_{i+1,j+1}).
+\]
+若下一层的最优和均已求出,此式就比较了当前节点所有合法的第一步.
+由塔底逐层归纳可得塔顶的最优和.
+还原时沿着使等式成立的子节点移动,路径上的数字取自原数塔.
+
+\textbf{算法伪代码}
+\begin{verbatim}
+D <- copy of tower A
+for i from n-2 down to 0:
+    for j from 0 to i:
+        D[i,j] <- A[i,j] + max(D[i+1,j], D[i+1,j+1])
+path <- empty list; j <- 0
+for i from 0 to n-1:
+    append A[i,j] to path
+    if i < n-1 and D[i+1,j+1] > D[i+1,j]: j <- j+1
+return D[0,0], path
+\end{verbatim}
+\textbf{结果与开销}\quad
+样例输出路径 $7,3,8,7,5$,相加为 30.
+严格大于才向右移动,因此平局时固定选左.
+每个节点计算一次,时间和额外空间均为 $O(n^2)$.
+\shot{screenshots/tower.png}{图 1 数塔样例的最大和与路径}
+
+\newpage
+\section*{二、环形项链的最佳切口}
+\textbf{实验目的}\quad
+在黑白项链上选取切口,从展开后的两端分别收集连续同色的珠子,求最大收集数及对应切口.
+
+\textbf{思路}\quad
+将颜色统一编码后,拼成 $T=S+S$.
+从原下标 $i$ 开始展开的项链恰好是 $T[i\ldots i+N-1]$.
+令 $R[i]$ 为从 $i$ 向右的同色段长度,$L[j]$ 为到 $j$ 结束的同色段长度.
+两端可以收集的数量由窗口两端的段长决定.
+若两段重叠,整段窗口必然同色,此时只能计入 $N$ 颗.
+枚举全部 $N$ 个窗口即可覆盖所有切口.
+
+\textbf{算法伪代码}
+\begin{verbatim}
+T <- S concatenated with S; m <- 2*N
+initialize R and L as arrays of m ones
+for i from m-2 down to 0:
+    if T[i] = T[i+1]: R[i] <- R[i+1] + 1
+for i from 1 to m-1:
+    if T[i] = T[i-1]: L[i] <- L[i-1] + 1
+best <- 0; cut <- 0
+for i from 0 to N-1:
+    count <- min(N, R[i] + L[i+N-1])
+    if count > best: best <- count; cut <- i
+return best, (N if cut = 0 else cut)
+\end{verbatim}
+\textbf{结果与开销}\quad
+切口按“在第几颗珠子之后剪开”输出,珠子从 1 编号.
+样例 \texttt{BWWB} 在第 1 颗后剪开得到 \texttt{WWBB},左端取两颗白珠、右端取两颗黑珠,共 4 颗.
+预处理和枚举各需线性扫描,时间和额外空间均为 $O(N)$.
+\shot{screenshots/necklace.png}{图 2　项链样例的收集数与切口编号}
+
+\newpage
+\section*{三、二进制串博弈}
+\textbf{实验目的}\quad
+对每个输入前缀判断先手 Adam 能否必胜,并将连续相同的胜者合并为区间.
+
+\textbf{思路}\quad
+将已加入的串存入二叉字典树.
+每手抹掉一类字符及长度不足的串后,留下的串拥有共同前缀.
+若想保留下一位为 1 的串,就选择抹掉 0,反之亦然.
+因此每个安全操作对应于走向一个存在的子节点.
+叶节点没有安全操作,轮到行动的一方必败.
+对于内部节点,只要某个子节点能让对手必败,当前玩家就必胜.
+即使一个串恰好在内部节点结束,下一手也会因长度不足将其抹去,递推仍然成立.
+
+\textbf{算法伪代码}
+\begin{verbatim}
+root <- new node with win = false
+for each input string s:
+    u <- root; path <- [root]
+    for each bit b in s:
+        if u.child[b] is absent: create u.child[b]
+        u <- u.child[b]; append u to path
+    for u in reverse(path):
+        u.win <- any existing child v has v.win = false
+    append root.win to W
+start <- 1
+for i from 2 to n:
+    if W[i] differs from W[start]:       # W indexed from 1
+        emit winner(W[start]), start, i-1
+        start <- i
+emit winner(W[start]), start, n
+\end{verbatim}
+\textbf{正确性与开销}\quad
+插入新串时,只有其路径上的节点可能增加后继或改变胜负.
+逆序更新保证重算父节点时两个子节点的值都已确定.
+根节点表示 Adam 尚未行动的局面.
+设总字符数为 $L$,每个字符对应常数次操作,总时间和空间均为 $O(L)$.
+输出时只需维护当前区间的起点.
+
+\textbf{样例结果}\quad
+前 1 个串时 Adam 胜,前 2 至 3 个串时 Eve 胜;
+其余区间依次为 Adam(4 至 4)、Eve(5 至 6)、Adam(7 至 10).
+\shot{screenshots/game.png}{图 3 博弈样例的五个胜者区间}
+
+\newpage
+\section*{四、实验验证}
+在仓库根目录运行以下命令.
+前三条通过标准输入读取各题样例,最后一条执行自动化测试.
+{
+\small
+\begin{verbatim}
+python3 final-project/problem1/solution.py < final-project/problem1/sample_input.txt
+python3 final-project/problem2/solution.py < final-project/problem2/sample_input.txt
+python3 final-project/problem3/solution.py < final-project/problem3/sample_input.txt
+python3 final-project/tests/test_all.py
+\end{verbatim}
+}
+\textbf{验证方法}\quad
+三题均检查命令行样例输出.
+为避免只验证样例,测试还生成小规模随机输入,用独立的朴素算法计算预期答案.
+
+\renewcommand{\labelitemi}{\ensuremath{\bullet}}
+\begin{itemize}
+\item 数塔:300 组随机对拍,枚举左右分支得到最大和,并检查返回路径的长度及数值之和.
+全负数用例可检出把最优值错误初始化为零的问题.
+\item 项链:500 组随机对拍,逐个切口模拟从两端收珠,再检查程序给出的切口能否实际取得最优值.
+另用 \texttt{BbBb} 验证大小写混用时四颗黑珠均能被收集.
+\item 博弈:300 组随机对拍,按前缀筛选仍存活的串,递归模拟双方选择,与增量字典树逐前缀比较胜者.
+\end{itemize}
+\textbf{运行结果}\quad
+本次运行三题样例、边界、随机对拍及非法输入测试,测试脚本报告全部 3283 项断言通过.
+\shot{screenshots/tests.png}{图 4 完整测试的终端结果}
+
+\textbf{实验总结}\quad
+数塔保留子问题的最优值,既可计算总和,也能还原路径.
+项链将环形切口对应为固定长度窗口,使各切口可以复用连续段长度.
+博弈利用相邻输入前缀只相差一个串的特点,将重算范围限制在一条插入路径上.
+\end{document}

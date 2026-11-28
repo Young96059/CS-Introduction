@@ -14,3 +14,13 @@ venv/
 .pytest_cache/
 .coverage
 htmlcov/
+
+# XeLaTeX experiment report
+/experiment-report.aux
+/experiment-report.log
+/experiment-report.out
+/experiment-report.pdf
+/experiment-report.synctex.gz
+/experiment-report.fls
+/experiment-report.fdb_latexmk
+/experiment-report.xdv

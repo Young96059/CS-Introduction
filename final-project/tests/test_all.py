@@ -184,6 +184,8 @@ def run_solution(rel, input_text):
 
 
 def test_samples():
+    check(run_solution("problem2/solution.py", "4\nBbBb\n") == "4\n4", "混合大小写的同色项链")
+    check(run_solution("problem2/solution.py", "0B1w") == "4\n4", "两种颜色编码混用")
     cases = [
         ("problem1", "数塔"),
         ("problem2", "项链"),
